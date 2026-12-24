@@ -4,6 +4,10 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
 cd "$root"
 
+# prepare-runtime.sh records a locally assembled runtime here.
+manifest=runtime.sha256
+[ ! -f runtime/local.sha256 ] || manifest=runtime/local.sha256
+
 status=0
 while read -r expected path; do
     [ -n "$expected" ] || continue
@@ -24,6 +28,6 @@ while read -r expected path; do
     else
         echo "OK $path"
     fi
-done < runtime.sha256
+done < "$manifest"
 
 exit "$status"

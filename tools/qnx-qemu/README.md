@@ -101,6 +101,14 @@ firmware files. It checks the keypad and OHCI registers, compiles and links a
 shader through the virt-gpu ring, compares pixels in the 1024x480 console frame,
 and injects one keypad event. It does not test QNX or the stock HMI.
 
-For `run-test.sh`, the QNX runtime files listed in `runtime.sha256` are still
-needed. The pinned engine in that list is a macOS binary, so on Linux
+For `run-test.sh`, assemble a runtime from the toolchain image, optionally with
+`libc.so.3` from the `mifs.mbn` of your own unit:
+
+```sh
+export QNX_DOCKER_IMAGE=qnx65-armv7-toolchain:8.5
+tools/qnx-qemu/prepare-runtime.sh path/to/mifs-stage1/10/default/mifs.mbn
+```
+
+Its hashes are recorded in `runtime/local.sha256`, which then replaces the pinned
+MU1316 set. Without it, the files listed in `runtime.sha256` are needed. The pinned engine in that list is a macOS binary, so on Linux
 `verify.sh` skips it and `run-test.sh` uses `build/qemu-system-arm.rebuilt`.
