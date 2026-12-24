@@ -1,0 +1,25 @@
+diff --git a/hw/misc/meson.build b/hw/misc/meson.build
+--- a/hw/misc/meson.build
++++ b/hw/misc/meson.build
+@@ -30,11 +30,17 @@ system_ss.add(when: 'CONFIG_ARM_VIRT', if_true: files('virt_keypad.c'))
+ # libglpassrender.a) + the ANGLE GLES2->Metal dylibs, so the GL command stream is
+ # rendered inside qemu's render thread (host/glpass_gpu_device.c::glpass_gpu_render).
+ glpass_repo = meson.project_source_root() / '..' / 'glpass'
++if host_os == 'darwin'
++  glpass_gl_args = ['-framework', 'OpenGL']
++  glpass_gl_deps = []
++else
++  # GLVND: libOpenGL exports legacy and modern desktop GL, libEGL the context.
++  glpass_gl_args = []
++  glpass_gl_deps = [dependency('opengl'), dependency('egl')]
++endif
+ glpass_render = declare_dependency(
+-  link_args: [
+-    glpass_repo / 'build/libglpassrender_gl.a',
+-    '-framework', 'OpenGL',
+-  ],
++  link_args: [glpass_repo / 'build/libglpassrender_gl.a'] + glpass_gl_args,
++  dependencies: glpass_gl_deps,
+ )
+ system_ss.add(when: 'CONFIG_ARM_VIRT', if_true: [files('virt_gpu.c'), glpass_render])
+ 

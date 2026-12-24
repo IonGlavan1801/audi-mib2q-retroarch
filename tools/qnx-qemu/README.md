@@ -78,3 +78,29 @@ QNX_QEMU_BIN="$PWD/tools/qnx-qemu/build/qemu-system-arm.rebuilt" \
 
 A rebuilt binary must be hardware/visual validated before promoting it and
 updating `runtime.sha256`.
+
+## Build on Linux (Ubuntu 24.04)
+
+The same `build-qemu.sh` works on Linux. The host renderer then uses a
+surfaceless EGL context instead of CGL, so neither a display server nor a GPU is
+required (Mesa falls back to llvmpipe). `mib2q-qemu-v9.1.0-linux.patch` is
+applied on top of the pinned patch only outside macOS.
+
+```sh
+sudo apt install build-essential git rsync ninja-build pkg-config flex bison \
+  python3 python3-venv libglib2.0-dev libpixman-1-dev libslirp-dev libfdt-dev \
+  libopengl-dev libegl-dev libgl-dev libegl1 libgl1-mesa-dri gcc-arm-none-eabi
+tools/qnx-qemu/build-qemu.sh
+tools/qnx-qemu/smoke/run-smoke.py
+```
+
+`QEMU_GIT_URL` selects another QEMU mirror; the pinned commit is still enforced.
+
+`smoke/run-smoke.py` boots a small bare-metal ARM guest and needs no QNX or
+firmware files. It checks the keypad and OHCI registers, compiles and links a
+shader through the virt-gpu ring, compares pixels in the 1024x480 console frame,
+and injects one keypad event. It does not test QNX or the stock HMI.
+
+For `run-test.sh`, the QNX runtime files listed in `runtime.sha256` are still
+needed. The pinned engine in that list is a macOS binary, so on Linux
+`verify.sh` skips it and `run-test.sh` uses `build/qemu-system-arm.rebuilt`.

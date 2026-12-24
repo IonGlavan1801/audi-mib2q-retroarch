@@ -7,6 +7,11 @@ cd "$root"
 status=0
 while read -r expected path; do
     [ -n "$expected" ] || continue
+    # The pinned engine is a macOS binary; elsewhere build-qemu.sh makes one.
+    if [ "$path" = runtime/qemu-system-arm ] && [ "$(uname -s)" != Darwin ]; then
+        echo "SKIP $path (macOS build)"
+        continue
+    fi
     if [ ! -f "$path" ]; then
         echo "MISSING $path" >&2
         status=1

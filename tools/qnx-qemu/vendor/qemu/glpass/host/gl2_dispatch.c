@@ -20,8 +20,7 @@
 int glp_default_fbo = 0;
 #include <stdlib.h>
 #define GL_SILENCE_DEPRECATION 1
-#include <OpenGL/gl.h>
-#include <OpenGL/glext.h>
+#include "glp_gl.h"
 #include "../gl2funcs.h"
 
 #define AI(k) (ai[k])

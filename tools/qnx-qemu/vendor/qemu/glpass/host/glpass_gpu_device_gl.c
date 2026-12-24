@@ -3,7 +3,7 @@
  *
  * Uses the COMPLETE, correct backend_gl renderer (the one glpass_serve_shm uses
  * to render the real HMI menu) inside the qemu render thread, via a headless CGL
- * context — no GLFW window (GLFW needs the main thread; CGL offscreen works on a
+ * context (macOS) or surfaceless EGL context (Linux) — no GLFW window (GLFW needs the main thread; CGL offscreen works on a
  * background thread). backend_gl renders GL-1.20 shaders, so we request a LEGACY
  * CGL profile. The guest's framebuffer 0 (the final composite target) is
  * redirected to our offscreen FBO via gl2_dispatch's glp_default_fbo.
@@ -14,8 +14,13 @@
  */
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef __APPLE__
 #include <OpenGL/OpenGL.h>   /* CGL */
-#include <OpenGL/gl.h>       /* legacy GL 2.1 + ARB_framebuffer_object */
+#else
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#endif
+#include "glp_gl.h"          /* legacy GL 2.1 + ARB_framebuffer_object */
 #include "backend.h"
 #include "../shm.h"
 #include "glpass_raw_frame.h"
@@ -67,7 +72,8 @@ void glpass_gpu_set_present(void (*cb)(void *, const unsigned char *, int, int),
     g_present_u = u;
 }
 
-static int gl_offscreen_init(int w, int h)
+#ifdef __APPLE__
+static int gl_context_init(void)
 {
     CGLPixelFormatAttribute attrs[] = {
         kCGLPFAAccelerated,
@@ -89,6 +95,93 @@ static int gl_offscreen_init(int w, int h)
     }
     CGLSetCurrentContext(ctx);
     fprintf(stderr, "[gl-dev] CGL context up: GL_VERSION=%s\n", glGetString(GL_VERSION));
+    return 0;
+}
+#else
+/*
+ * Linux: a surfaceless EGL context, so no X or Wayland session is needed. Mesa's
+ * surfaceless platform is tried first (it falls back to llvmpipe without a GPU),
+ * then the default display. backend_gl emits GLSL 1.20 and relies on legacy GL,
+ * hence the compatibility profile instead of a core one.
+ */
+static EGLDisplay egl_open_display(void)
+{
+    EGLint major, minor;
+    EGLDisplay dpy = EGL_NO_DISPLAY;
+    PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display =
+        (PFNEGLGETPLATFORMDISPLAYEXTPROC)eglGetProcAddress("eglGetPlatformDisplayEXT");
+
+    if (get_platform_display) {
+        dpy = get_platform_display(EGL_PLATFORM_SURFACELESS_MESA,
+                                   (void *)EGL_DEFAULT_DISPLAY, NULL);
+        if (dpy != EGL_NO_DISPLAY && eglInitialize(dpy, &major, &minor)) {
+            return dpy;
+        }
+    }
+    dpy = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+    if (dpy != EGL_NO_DISPLAY && eglInitialize(dpy, &major, &minor)) {
+        return dpy;
+    }
+    return EGL_NO_DISPLAY;
+}
+
+static int gl_context_init(void)
+{
+    static const EGLint config_attrs[] = {
+        EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+        EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
+        EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8, EGL_ALPHA_SIZE, 8,
+        EGL_NONE
+    };
+    static const EGLint context_attrs[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 3,
+        EGL_CONTEXT_MINOR_VERSION, 0,
+        EGL_NONE
+    };
+    static const EGLint pbuffer_attrs[] = {
+        EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE
+    };
+    EGLConfig config;
+    EGLContext ctx;
+    EGLSurface surface = EGL_NO_SURFACE;
+    EGLint count = 0;
+    EGLDisplay dpy = egl_open_display();
+
+    if (dpy == EGL_NO_DISPLAY) {
+        fprintf(stderr, "[gl-dev] no usable EGL display (0x%x)\n", eglGetError());
+        return 1;
+    }
+    if (!eglBindAPI(EGL_OPENGL_API) ||
+        !eglChooseConfig(dpy, config_attrs, &config, 1, &count) || count < 1) {
+        fprintf(stderr, "[gl-dev] no desktop OpenGL EGL config (0x%x)\n", eglGetError());
+        return 1;
+    }
+    /* GL 3.0 predates profiles, so this always keeps the legacy entry points. */
+    ctx = eglCreateContext(dpy, config, EGL_NO_CONTEXT, context_attrs);
+    if (ctx == EGL_NO_CONTEXT) {
+        fprintf(stderr, "[gl-dev] eglCreateContext failed (0x%x)\n", eglGetError());
+        return 1;
+    }
+    if (!eglMakeCurrent(dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, ctx)) {
+        /* Driver without EGL_KHR_surfaceless_context: use a dummy pbuffer. */
+        surface = eglCreatePbufferSurface(dpy, config, pbuffer_attrs);
+        if (surface == EGL_NO_SURFACE || !eglMakeCurrent(dpy, surface, surface, ctx)) {
+            fprintf(stderr, "[gl-dev] eglMakeCurrent failed (0x%x)\n", eglGetError());
+            return 1;
+        }
+    }
+    fprintf(stderr, "[gl-dev] EGL context up: GL_VERSION=%s GL_RENDERER=%s\n",
+            (const char *)glGetString(GL_VERSION),
+            (const char *)glGetString(GL_RENDERER));
+    return 0;
+}
+#endif
+
+static int gl_offscreen_init(int w, int h)
+{
+    if (gl_context_init() != 0) {
+        return 1;
+    }
 
     /* Offscreen FBO = the default render target (the guest binds FB0 to composite). */
     glGenFramebuffers(1, &g_fbo);

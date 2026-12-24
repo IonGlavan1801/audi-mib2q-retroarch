@@ -14,7 +14,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #define GL_SILENCE_DEPRECATION 1
-#include <OpenGL/gl.h>
+#include "glp_gl.h"
 #include "backend.h"
 
 typedef struct {

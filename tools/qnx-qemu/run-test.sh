@@ -7,7 +7,12 @@ toolchain_image=${QNX_DOCKER_IMAGE:-qnx65-armv7-toolchain:latest}
 timeout_seconds=${QNX_QEMU_TIMEOUT:-45}
 qemu_cpus=${QNX_QEMU_CPUS:-4}
 qemu_icount=${QNX_QEMU_ICOUNT:-1}
-qemu_bin=${QNX_QEMU_BIN:-$root/runtime/qemu-system-arm}
+if [[ "$(uname -s)" == Darwin ]]; then
+    default_qemu="$root/runtime/qemu-system-arm"
+else
+    default_qemu="$root/build/qemu-system-arm.rebuilt"
+fi
+qemu_bin=${QNX_QEMU_BIN:-$default_qemu}
 input=${1:?usage: $0 path/to/qnx-arm-test-binary [single-test-argument]}
 test_arg=${2:-}
 
