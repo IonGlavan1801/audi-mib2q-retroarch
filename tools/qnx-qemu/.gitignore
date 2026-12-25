@@ -9,6 +9,7 @@
 /vendor/startup/**/*.a
 /vendor/startup/**/*.ifs
 /vendor/startup/**/startup-virt
+/vendor/startup/**/install/
 /vendor/startup/**/devc-serdebug
 /vendor/startup/**/devc-tserdebug
 /vendor/startup/**/build

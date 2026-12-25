@@ -36,6 +36,9 @@ sdp=$QNX_TARGET/armle-v7
 find "$hw" -name "*.o" -delete
 rm -f "$hw"/startup/lib/arm/a.le.v7/libstartup.a \
       "$hw"/startup/boards/virt/arm/le.v7/startup-virt
+# qcc passes these to GCC as bare operands, which must exist.
+mkdir -p "$hw"/../../install/usr/lib/xilinx "$hw"/../../install/armle-v7/lib \
+         "$hw"/../../install/armle-v7/usr/lib
 make -C "$hw/startup/lib/arm/a.le.v7"
 make -C "$hw/startup/boards/virt/arm/le.v7"
 make -C "$hw/devc/serdebug/arm/le.v7"
@@ -54,7 +57,7 @@ else
     echo "libc.so.3: generic QNX SDP"
 fi
 chmod 0755 "$out"/*
-' 2>&1 | tee "$root/build/prepare-runtime.log" | tail -n 12
+' 2>&1 | tee "$root/build/prepare-runtime.log" | tail -n 3
 
 cd "$root"
 {
