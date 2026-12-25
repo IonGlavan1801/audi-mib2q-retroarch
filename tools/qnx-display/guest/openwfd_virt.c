@@ -178,13 +178,22 @@ API WFDint wfdGetDeviceAttribi(WFDhandle d, WFDint a) { (void)d; return a == WFD
 API void wfdSetDeviceAttribi(WFDhandle d, WFDint a, WFDint v) { (void)d; (void)a; (void)v; }
 API WFDint wfdGetStrings(WFDhandle d, WFDint name, const char **out, WFDint n)
 {
-    static const char *const names[] = { "virt", "openwfd_virt", "1.0" };
+    static const char *const names[] = { "virt", "openwfd_virt", "1.0", "WFD_QNX_egl_images", "WFD_QNX_vsync" };
     (void)d;
+    if (name == 0x7503) { /* extensions */
+        for (WFDint i = 0; out && i < n && i < 2; i++) out[i] = names[3 + i];
+        return 2;
+    }
     if (name < 0x7500 || name > 0x7502) return 0;
     if (out && n > 0) out[0] = names[name - 0x7500];
     return 1;
 }
-API WFDint wfdIsExtensionSupported(WFDhandle d, const char *s) { (void)d; trace("extension? %s", s); return 0; }
+API WFDint wfdIsExtensionSupported(WFDhandle d, const char *s) { 
+    int yes = s && (!strcmp(s, "WFD_QNX_egl_images") || !strcmp(s, "WFD_QNX_vsync"));
+    (void)d;
+    trace("extension %s: %s", s ? s : "?", yes ? "yes" : "no");
+    return yes;
+}
 
 API void wfdDeviceCommit(WFDhandle d, WFDint type, WFDhandle h)
 {

@@ -14,16 +14,16 @@
     display_msg "=== QNX Screen on QEMU ==="
     PATH=/proc/boot:/gpu
     LD_LIBRARY_PATH=/gpu:/proc/boot
-    slogger
+    /proc/boot/slogger
     GRAPHICS_ROOT=/gpu
     OPENWFD_VIRT_TRACE=1
     /gpu/screen &
     waitfor /dev/screen 8
     /proc/boot/screen_test 2 &
     waitfor /dev/never 6
-    sloginfo
-    pidin ar
-    ls -l /dev
+    /proc/boot/sloginfo
+    /proc/boot/pidin ar
+    /proc/boot/ls -l /dev
     display_msg "=== end of script ==="
     waitfor /dev/never 600
 }
@@ -33,7 +33,7 @@
 /proc/boot/libc.so.3=/src/tools/qnx-qemu/runtime/firmware/proc/boot/libc.so.3
 /proc/boot/devc-serdebug=/src/tools/qnx-qemu/runtime/firmware/proc/boot/devc-serdebug
 /proc/boot/waitfor=/src/tools/qnx-qemu/runtime/firmware/proc/boot/waitfor
-/proc/boot/slogger=/opt/qnx650/target/qnx6/armle-v7/sbin/slogger
+/proc/boot/slogger=/opt/qnx650/target/qnx6/armle-v7/usr/sbin/slogger
 /proc/boot/sloginfo=/opt/qnx650/target/qnx6/armle-v7/bin/sloginfo
 /proc/boot/pidin=/opt/qnx650/target/qnx6/armle-v7/bin/pidin
 /proc/boot/ls=/opt/qnx650/target/qnx6/armle-v7/bin/ls
