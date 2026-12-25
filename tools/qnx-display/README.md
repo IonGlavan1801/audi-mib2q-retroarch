@@ -14,7 +14,7 @@ MU1316 QEMU engine.
 | --- | --- |
 | Stock `screen` starts and lists both displays | works |
 | Picture posted through `libscreen` reaches the console, compared pixel by pixel | works |
-| Stock J9 virtual machine starts and prints its version | works |
+| Stock J9 virtual machine starts and prints its version | works, but the process does not exit afterwards |
 | OpenGL ES through the unit's Adreno libraries | not started: needs `/dev/kgsl-3D` |
 | Audi HMI | not started |
 

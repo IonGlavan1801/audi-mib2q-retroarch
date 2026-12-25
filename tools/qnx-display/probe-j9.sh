@@ -33,6 +33,7 @@ print(text, end="")
 P
 docker run --rm --platform=linux/amd64 -v "$project":/src -v "$hmi":/hmi:ro -w /src/tools/qnx-display "$image" \
     mkifs build/j9/j9.build build/j9/j9.ifs
+# Stop at the last banner line: J9 prints its version but does not exit here yet.
 # lsd.jxe is too large for the boot image, so QEMU places it above the 1 GiB QNX manages.
-DISPLAY_RAM=2048 DISPLAY_IFS="$here/build/j9/j9.ifs" "$here/run-display.sh" 40 'end of script' \
+DISPLAY_RAM=2048 DISPLAY_IFS="$here/build/j9/j9.ifs" "$here/run-display.sh" 40 'trademarks of Sun' \
     -device "loader,file=$hmi/lsd.jxe,addr=0x80000000,force-raw=on"
