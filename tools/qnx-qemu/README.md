@@ -109,6 +109,16 @@ export QNX_DOCKER_IMAGE=qnx65-armv7-toolchain:8.5
 tools/qnx-qemu/prepare-runtime.sh path/to/mifs-stage1/10/default/mifs.mbn
 ```
 
+Then boot QNX with the included test program:
+
+```sh
+docker run --rm -v "$PWD":/src "$QNX_DOCKER_IMAGE" qcc -Vgcc_ntoarmv7le -O2 \
+  /src/tools/qnx-qemu/exit-smoke.c -o /src/tools/qnx-qemu/build/exit-smoke
+tools/qnx-qemu/run-test.sh tools/qnx-qemu/build/exit-smoke
+```
+
+Run one test at a time: they share `build/` and the guest RAM file in `/tmp`.
+
 Its hashes are recorded in `runtime/local.sha256`, which then replaces the pinned
 MU1316 set. Without it, the files listed in `runtime.sha256` are needed. The pinned engine in that list is a macOS binary, so on Linux
 `verify.sh` skips it and `run-test.sh` uses `build/qemu-system-arm.rebuilt`.
